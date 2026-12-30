@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0050A0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Markdown Prompt Editor PWA v4.2</title>
+  <title>Markdown Prompt Editor PWA v4.3</title>
   <link rel="manifest" href="manifest.json" />
   <style>
     :root {
@@ -158,6 +158,7 @@
       <button id="btnSlotSpin">⏹ 停止 / ▶ 回転 (Space)</button>
       <button class="ok" id="btnSlotInsert">📥 挿入 (Enter)</button>
       <button class="purple" id="btnSlotQr">📱 即QR</button>
+      <button id="btnSlotGemini">🚀 Gemini</button>
       <button class="secondary" id="btnSlotReload">↻ slot.txt再読込</button>
       <button class="secondary" id="btnSlotAuto">🤖 オート開始</button>
       <label style="display:inline-flex;align-items:center;gap:4px;margin:0;font-size:12px;">
@@ -249,7 +250,7 @@
 
 <script>
 (() => {
-  const STORAGE_KEY = 'prompt_pwa_state_v4_2';
+  const STORAGE_KEY = 'prompt_pwa_state_v4_3';
   const ITEM_H = 88;
   const fallbackTemplates = [
     { id: 'PRM-001', category: 'システム', title: '1. システム指示', tag: '★', usage: '基本指示', prompt: '# システム指示\n- {{DATE}} {{AMPM}} {{TIME}}\n- 結論から簡潔に。' }
@@ -1012,6 +1013,12 @@
   $('btnQrClose').onclick = () => { $('qrCanvasWrap').style.display = 'none'; };
   $('btnShowQr').onclick = () => openQrFor(expandVars($('editor').value));
   $('btnSlotQr').onclick = () => openQrFor(buildSlotMarkdown());
+  $('btnSlotGemini').onclick = async () => {
+    const md = buildSlotMarkdown();
+    await copyText(md);
+    window.open('https://gemini.google.com/app', '_blank', 'noopener');
+    toast('スロット結果をコピーして Gemini を開きました');
+  };
   $('btnThemeToggle').onclick = () => { state.isDark = !state.isDark; loadEditor(); saveState(); };
   $('btnSaveTpl').onclick = () => { if (!state.isTemp) { state.templates[state.curIdx].prompt = $('editor').value; saveState(); toast('上書き保存'); } };
   $('btnExportJson').onclick = () => {

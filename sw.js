@@ -1,4 +1,4 @@
-const CACHE_NAME = 'prompt-pwa-v4-min';
+const CACHE_NAME = 'prompt-pwa-v4-1';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {

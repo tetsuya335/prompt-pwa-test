@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0050A0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Markdown Prompt Editor PWA v4.1</title>
+  <title>Markdown Prompt Editor PWA v4.2</title>
   <link rel="manifest" href="manifest.json" />
   <style>
     :root {
@@ -159,7 +159,15 @@
       <button class="ok" id="btnSlotInsert">📥 挿入 (Enter)</button>
       <button class="purple" id="btnSlotQr">📱 即QR</button>
       <button class="secondary" id="btnSlotReload">↻ slot.txt再読込</button>
-      <button class="secondary" id="btnSlotAuto">🤖 自動停止</button>
+      <button class="secondary" id="btnSlotAuto">🤖 オート開始</button>
+      <label style="display:inline-flex;align-items:center;gap:4px;margin:0;font-size:12px;">
+        停止後
+        <select id="slotAutoDelay" style="width:auto;padding:5px 8px;font-size:12px;">
+          <option value="3000">3秒</option>
+          <option value="4000" selected>4秒</option>
+          <option value="5000">5秒</option>
+        </select>
+      </label>
     </div>
 
     <div class="reels">
@@ -241,7 +249,7 @@
 
 <script>
 (() => {
-  const STORAGE_KEY = 'prompt_pwa_state_v4_1';
+  const STORAGE_KEY = 'prompt_pwa_state_v4_2';
   const ITEM_H = 88;
   const fallbackTemplates = [
     { id: 'PRM-001', category: 'システム', title: '1. システム指示', tag: '★', usage: '基本指示', prompt: '# システム指示\n- {{DATE}} {{AMPM}} {{TIME}}\n- 結論から簡潔に。' }
@@ -269,7 +277,8 @@
     isDark: true,
     gasUrl: '',
     relayUrl: '',
-    slotRaw: fallbackSlotTxt
+    slotRaw: fallbackSlotTxt,
+    slotAutoDelayMs: 4000
   };
 
   try {
@@ -578,18 +587,63 @@
   };
 
   let slotAutoTimers = [];
-  const stopSlotAutoTimers = () => {
+  let slotAutoActive = false;
+  let slotAutoWaitId = null;
+  const getSlotDelayMs = () => {
+    const v = Number($('slotAutoDelay')?.value || state.slotAutoDelayMs || 4000);
+    return (v >= 3000 && v <= 5000) ? v : 4000;
+  };
+  const stopSlotAuto = (quiet = false) => {
+    slotAutoActive = false;
     slotAutoTimers.forEach(t => clearTimeout(t));
     slotAutoTimers = [];
+    if (slotAutoWaitId) { clearTimeout(slotAutoWaitId); slotAutoWaitId = null; }
+    if ($('btnSlotAuto')) {
+      $('btnSlotAuto').textContent = '🤖 オート開始';
+      $('btnSlotAuto').classList.remove('ok');
+    }
+    if (!quiet) toast('スロットオート停止');
   };
-  $('btnSlotAuto').onclick = () => {
-    stopSlotAutoTimers();
+  const scheduleSlotAutoCycle = () => {
+    if (!slotAutoActive || !$('modalMore').classList.contains('open')) {
+      stopSlotAuto(true);
+      return;
+    }
     resetReels();
     startSlotLoop();
-    toast('スロット自動回転 → 順次停止中');
-    slotAutoTimers.push(setTimeout(() => { if (reels[0].state === 'Spinning') { reels[0].state = 'Decel'; startSlotLoop(); } }, 900));
-    slotAutoTimers.push(setTimeout(() => { if (reels[1].state === 'Spinning') { reels[1].state = 'Decel'; startSlotLoop(); } }, 1550));
-    slotAutoTimers.push(setTimeout(() => { if (reels[2].state === 'Spinning') { reels[2].state = 'Decel'; startSlotLoop(); } }, 2200));
+    slotAutoTimers.push(setTimeout(() => { if (slotAutoActive && reels[0].state === 'Spinning') { reels[0].state = 'Decel'; startSlotLoop(); } }, 900));
+    slotAutoTimers.push(setTimeout(() => { if (slotAutoActive && reels[1].state === 'Spinning') { reels[1].state = 'Decel'; startSlotLoop(); } }, 1550));
+    slotAutoTimers.push(setTimeout(() => {
+      if (!slotAutoActive) return;
+      if (reels[2].state === 'Spinning') { reels[2].state = 'Decel'; startSlotLoop(); }
+      const waitMs = getSlotDelayMs();
+      slotAutoWaitId = setTimeout(() => {
+        if (!slotAutoActive || !$('modalMore').classList.contains('open')) return;
+        scheduleSlotAutoCycle();
+      }, waitMs);
+    }, 2200));
+  };
+  $('slotAutoDelay').onchange = () => {
+    state.slotAutoDelayMs = getSlotDelayMs();
+    saveState();
+    toast(`停止後の待機間隔を ${state.slotAutoDelayMs / 1000}秒 に設定`);
+    if (slotAutoActive) {
+      stopSlotAuto(true);
+      $('btnSlotAuto').click();
+    }
+  };
+  $('btnSlotAuto').onclick = () => {
+    if (slotAutoActive) {
+      stopSlotAuto();
+      return;
+    }
+    state.slotAutoDelayMs = getSlotDelayMs();
+    saveState();
+    slotAutoActive = true;
+    $('btnSlotAuto').textContent = '⏹ オート停止';
+    $('btnSlotAuto').classList.add('ok');
+    toast(`スロットオート開始 (停止後 ${state.slotAutoDelayMs / 1000}秒 で次へ)`);
+    scheduleSlotAutoCycle();
   };
 
   // スマホスワイプ（左右: テンプレ切替 / 下→上: temp.md切替）
@@ -610,7 +664,7 @@
   }, { passive: true });
 
   // モーダル制御
-  const closeAll = () => document.querySelectorAll('.modal').forEach(m => m.classList.remove('open'));
+  const closeAll = () => { if (typeof stopSlotAuto === 'function') stopSlotAuto(true); document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); };
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.remove('open'));
 
   const setNav = (id) => { document.querySelectorAll('nav.bottom-bar button').forEach(b => b.classList.remove('active')); $(id).classList.add('active'); };
@@ -652,6 +706,7 @@
     closeAll(); setNav('navMore');
     $('gasUrl').value = state.gasUrl || '';
     $('relayUrl').value = state.relayUrl || '';
+    $('slotAutoDelay').value = String(state.slotAutoDelayMs || 4000);
     renderSlotFrame();
     $('modalMore').classList.add('open');
   };

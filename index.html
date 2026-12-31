@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0050A0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Markdown Prompt Editor PWA v4.3</title>
+  <title>Markdown Prompt Editor PWA v4.5</title>
   <link rel="manifest" href="manifest.json" />
   <style>
     :root {
@@ -250,7 +250,7 @@
 
 <script>
 (() => {
-  const STORAGE_KEY = 'prompt_pwa_state_v4_3';
+  const STORAGE_KEY = 'prompt_pwa_state_v4_5';
   const ITEM_H = 88;
   const fallbackTemplates = [
     { id: 'PRM-001', category: 'システム', title: '1. システム指示', tag: '★', usage: '基本指示', prompt: '# システム指示\n- {{DATE}} {{AMPM}} {{TIME}}\n- 結論から簡潔に。' }
@@ -381,6 +381,7 @@
   let slotThemes = parseSlotThemes(state.slotRaw);
   let themeIdx = 0;
   let reels = [0, 1, 2].map(i => ({ idx: 0, offset: 0, speed: 22 + i * 3, bounceStep: 0, state: 'Spinning' }));
+  let centerItemIndices = [0, 0, 0];
   let rafId = null, lastTick = 0;
 
   const resetReels = () => {
@@ -398,18 +399,35 @@
     const th = slotThemes[themeIdx];
     $('slotThemeSub').textContent = `テーマ ${themeIdx + 1}/${slotThemes.length}`;
     $('slotThemeName').textContent = th.name;
+    const bandCenter = 34 + ITEM_H / 2; // 78px
+
     [0, 1, 2].forEach(i => {
       const items = th.items[i];
       const rl = reels[i];
       const el = $(`reel${i}`);
       const track = $(`track${i}`);
       el.classList.toggle('stopped', rl.state === 'Stopped');
-      const cells = [-1, 0, 1, 2].map(d => {
-        const itemIdx = (rl.idx + d + items.length * 100) % items.length;
-        return `<div class="reel-cell">${escapeHtml(items[itemIdx])}</div>`;
+      const offsets = [-1, 0, 1, 2];
+      const cells = offsets.map(d => {
+        const itemIdx = ((rl.idx + d) % items.length + items.length) % items.length;
+        return `<div class="reel-cell" data-item-idx="${itemIdx}">${escapeHtml(items[itemIdx])}</div>`;
       }).join('');
       track.innerHTML = cells;
-      track.style.transform = `translate3d(0,${34 - rl.offset}px,0)`;
+      const baseY = 34 - rl.offset;
+      track.style.transform = `translate3d(0,${baseY}px,0)`;
+
+      // 描画された各セルの中心座標から、中央帯(78px)に最も近い項目を記録
+      let bestIdx = ((rl.idx % items.length) + items.length) % items.length;
+      let bestDist = Infinity;
+      offsets.forEach((d, pos) => {
+        const cellCenter = baseY + pos * ITEM_H + ITEM_H / 2;
+        const dist = Math.abs(cellCenter - bandCenter);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = ((rl.idx + d) % items.length + items.length) % items.length;
+        }
+      });
+      centerItemIndices[i] = bestIdx;
     });
   };
 
@@ -437,7 +455,7 @@
           rl.bounceStep++;
           if (rl.bounceStep === 1) rl.offset = 5;
           else if (rl.bounceStep === 2) rl.offset = -3;
-          else { rl.offset = 0; rl.state = 'Stopped'; }
+          else { rl.offset = 0; rl.speed = 0; rl.bounceStep = 0; rl.state = 'Stopped'; }
         }
       });
       renderSlotFrame();
@@ -456,10 +474,47 @@
     else if (reels.every(r => r.state === 'Stopped')) { resetReels(); startSlotLoop(); }
   };
 
+  const getCenterReelItemIndex = (i) => {
+    const th = slotThemes[themeIdx];
+    const items = (th && th.items && th.items[i] && th.items[i].length) ? th.items[i] : [''];
+    const count = items.length;
+    const el = $(`reel${i}`);
+    const track = $(`track${i}`);
+    if (el && track) {
+      const reelRect = el.getBoundingClientRect();
+      const bandEl = el.querySelector('.reel-band');
+      const bandRect = bandEl ? bandEl.getBoundingClientRect() : null;
+      const bandCenterY = bandRect
+        ? (bandRect.top + bandRect.height / 2)
+        : (reelRect.top + reelRect.height / 2);
+      const cellEls = track.querySelectorAll('.reel-cell[data-item-idx]');
+      let bestIdx = null;
+      let bestDist = Infinity;
+      cellEls.forEach((cell) => {
+        const r = cell.getBoundingClientRect();
+        const cy = r.top + r.height / 2;
+        const dist = Math.abs(cy - bandCenterY);
+        if (dist < bestDist) {
+          bestDist = dist;
+          const v = Number(cell.getAttribute('data-item-idx'));
+          if (!Number.isNaN(v)) bestIdx = v;
+        }
+      });
+      if (bestIdx !== null) return ((bestIdx % count) + count) % count;
+    }
+    const fallbackIdx = centerItemIndices[i];
+    if (typeof fallbackIdx === 'number') return ((fallbackIdx % count) + count) % count;
+    return 0;
+  };
+
   const buildSlotMarkdown = () => {
     const th = slotThemes[themeIdx];
     const clean = (s) => (s || '').replace(/\n/g, ' ');
-    return `# ${th.name}\n## 【目的】\n${clean(th.items[0][reels[0].idx % th.items[0].length])}\n\n## 【条件】\n${clean(th.items[1][reels[1].idx % th.items[1].length])}\n\n## 【結果】\n${clean(th.items[2][reels[2].idx % th.items[2].length])}\n`;
+    renderSlotFrame();
+    const i0 = getCenterReelItemIndex(0);
+    const i1 = getCenterReelItemIndex(1);
+    const i2 = getCenterReelItemIndex(2);
+    return `# ${th.name}\n## 【目的】\n${clean(th.items[0][i0])}\n\n## 【条件】\n${clean(th.items[1][i1])}\n\n## 【結果】\n${clean(th.items[2][i2])}\n`;
   };
 
   // エディタ＆変数展開

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0050A0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Markdown Prompt Editor PWA v4.5</title>
+  <title>Markdown Prompt Editor PWA v4.7</title>
   <link rel="manifest" href="manifest.json" />
   <style>
     :root {
@@ -65,7 +65,7 @@
     .reels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
     .reel-box { display: flex; flex-direction: column; gap: 4px; }
     .reel-hdr { text-align: center; font-size: 12px; font-weight: 700; color: #9cdcfe; }
-    .reel { position: relative; background: #0f1218; color: #fff; border: 2px solid #2b4c7e; border-radius: 8px; height: 156px; overflow: hidden; cursor: pointer; user-select: none; }
+    .reel { position: relative; background: #0f1218; color: #fff; border: 2px solid #2b4c7e; border-radius: 8px; height: 156px; overflow: hidden; cursor: pointer; user-select: none; touch-action: manipulation; }
     .reel.stopped { border-color: var(--gold); }
     .reel-band { position: absolute; left: 0; right: 0; top: 34px; height: 88px; background: rgba(255,215,0,.10); border-top: 1px solid rgba(255,215,0,.35); border-bottom: 1px solid rgba(255,215,0,.35); pointer-events: none; }
     .reel-track { position: absolute; left: 0; right: 0; top: 0; will-change: transform; }
@@ -154,21 +154,18 @@
       <button class="secondary" id="btnThemeNext">▶</button>
     </div>
 
-    <div class="row">
-      <button id="btnSlotSpin">⏹ 停止 / ▶ 回転 (Space)</button>
-      <button class="ok" id="btnSlotInsert">📥 挿入 (Enter)</button>
+    <div class="row" style="gap:6px;">
+      <button id="btnSlotSpin">⏹ 停止 / ▶ 回転</button>
+      <button class="ok" id="btnSlotInsert">📥 挿入</button>
       <button class="purple" id="btnSlotQr">📱 即QR</button>
       <button id="btnSlotGemini">🚀 Gemini</button>
-      <button class="secondary" id="btnSlotReload">↻ slot.txt再読込</button>
-      <button class="secondary" id="btnSlotAuto">🤖 オート開始</button>
-      <label style="display:inline-flex;align-items:center;gap:4px;margin:0;font-size:12px;">
-        停止後
-        <select id="slotAutoDelay" style="width:auto;padding:5px 8px;font-size:12px;">
-          <option value="3000">3秒</option>
-          <option value="4000" selected>4秒</option>
-          <option value="5000">5秒</option>
-        </select>
-      </label>
+      <button class="secondary" id="btnSlotAuto">🤖 オート</button>
+      <select id="slotAutoDelay" aria-label="停止後待機秒数" style="width:auto;padding:5px 6px;font-size:12px;">
+        <option value="3000">3秒</option>
+        <option value="4000" selected>4秒</option>
+        <option value="5000">5秒</option>
+      </select>
+      <button class="secondary" id="btnSlotReload" title="slot.txt再読込">↻</button>
     </div>
 
     <div class="reels">
@@ -186,40 +183,9 @@
       </div>
     </div>
 
-    <hr style="border-color:var(--border); margin:12px 0;" />
-    <div class="row">
-      <label class="secondary" style="margin:0;padding:6px 10px;border-radius:6px;cursor:pointer;color:#fff;">
-        📂 JSON/MD/TXT読込 <input type="file" id="filePromptInput" accept=".json,.md,.txt" style="display:none;" />
-      </label>
-      <label class="secondary" style="margin:0;padding:6px 10px;border-radius:6px;cursor:pointer;color:#fff;">
-        🎰 slot.txt読込 <input type="file" id="fileSlotInput" accept=".txt,.md" style="display:none;" />
-      </label>
-      <button class="purple" id="btnOpenImportText">📋 貼付インポート</button>
-      <button class="secondary" id="btnExportJson">⬇ JSON保存</button>
-      <button class="purple" id="btnShowQr">📱 本文QR</button>
-      <button class="secondary" id="btnThemeToggle">🌓 テーマ</button>
-      <button class="ok" id="btnSaveTpl">💾 上書き</button>
-      <button class="ok" id="btnAddTpl">＋ 新規</button>
-    </div>
-
-    <label>GAS WebアプリURL (GET ?mode=prompts / POST payload)</label>
-    <div class="row">
-      <input id="gasUrl" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1;" />
-      <button id="btnGasFetch">☁ 取得</button>
-      <button class="temp" id="btnGasPush">☁ 反映</button>
-    </div>
-
-    <label>Relay URL (QR 1タップ中継用)</label>
-    <input id="relayUrl" placeholder="https://username.github.io/prompt-relay/relay.html" />
-
-    <label>ショートカット一覧（BTキーボード / PCブラウザ向け・ブラウザ予約語回避）</label>
-    <div style="font-size:12px;color:var(--muted);line-height:1.6;">
-      Alt+K: 検索 / Alt+S: ★ダイヤル / Alt+P: プレビュー切替 / Alt+M: 結合コピー / Alt+J: スロット / Alt+1〜9: ★ジャンプ / Esc: 閉じる（スロット中は Space: 停止・回転, Enter: 挿入）
-    </div>
-
-    <div id="qrCanvasWrap" style="display:none;flex-direction:column;align-items:center;gap:8px;">
+    <div id="qrCanvasWrap" style="display:none;flex-direction:column;align-items:center;gap:6px;padding:10px;margin:8px 0;">
       <div id="qrPageLabel" style="color:#111;font-size:12px;font-weight:700;">QR 1/1</div>
-      <canvas id="qrCanvas" width="240" height="240"></canvas>
+      <canvas id="qrCanvas" width="200" height="200" style="max-width:220px;"></canvas>
       <div class="row">
         <button class="secondary" id="btnQrPrev">◀ 前へ</button>
         <button class="secondary" id="btnQrNext">次へ ▶</button>
@@ -227,6 +193,38 @@
       </div>
     </div>
     <div id="qrMeta" style="font-size:12px; color:var(--muted);"></div>
+
+    <hr style="border-color:var(--border); margin:10px 0;" />
+    <div class="row" style="gap:6px;">
+      <label class="secondary" style="margin:0;padding:6px 10px;border-radius:6px;cursor:pointer;color:#fff;">
+        📂 読込 <input type="file" id="filePromptInput" accept=".json,.md,.txt" style="display:none;" />
+      </label>
+      <label class="secondary" style="margin:0;padding:6px 10px;border-radius:6px;cursor:pointer;color:#fff;">
+        🎰 slot <input type="file" id="fileSlotInput" accept=".txt,.md" style="display:none;" />
+      </label>
+      <button class="purple" id="btnOpenImportText">📋 貼付</button>
+      <button class="secondary" id="btnExportJson">⬇ 保存</button>
+      <button class="purple" id="btnShowQr">📱 本文QR</button>
+      <button class="secondary" id="btnThemeToggle">🌓 テーマ</button>
+      <button class="ok" id="btnSaveTpl">💾 上書き</button>
+      <button class="ok" id="btnAddTpl">＋ 新規</button>
+    </div>
+
+    <details style="margin-top:10px;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--bg);">
+      <summary style="cursor:pointer;font-size:12px;color:var(--muted);font-weight:600;">⚙ GAS / Relay / ショートカット設定（通常は非表示）</summary>
+      <label>GAS WebアプリURL (GET ?mode=prompts / POST payload)</label>
+      <div class="row">
+        <input id="gasUrl" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1;" />
+        <button id="btnGasFetch">☁ 取得</button>
+        <button class="temp" id="btnGasPush">☁ 反映</button>
+      </div>
+      <label>Relay URL (QR 1タップ中継用)</label>
+      <input id="relayUrl" placeholder="https://username.github.io/prompt-relay/relay.html" />
+      <label>ショートカット一覧</label>
+      <div style="font-size:12px;color:var(--muted);line-height:1.6;">
+        Alt+K: 検索 / Alt+S: ★ダイヤル / Alt+P: プレビュー / Alt+M: 結合 / Alt+J: スロット / Alt+1〜9: ★ジャンプ / Esc: 閉じる（回転中: 押下で停止 / 全停止中: シングルタップで回転開始）
+      </div>
+    </details>
   </div>
 </div>
 
@@ -250,7 +248,7 @@
 
 <script>
 (() => {
-  const STORAGE_KEY = 'prompt_pwa_state_v4_5';
+  const STORAGE_KEY = 'prompt_pwa_state_v4_7';
   const ITEM_H = 88;
   const fallbackTemplates = [
     { id: 'PRM-001', category: 'システム', title: '1. システム指示', tag: '★', usage: '基本指示', prompt: '# システム指示\n- {{DATE}} {{AMPM}} {{TIME}}\n- 結論から簡潔に。' }
@@ -399,7 +397,7 @@
     const th = slotThemes[themeIdx];
     $('slotThemeSub').textContent = `テーマ ${themeIdx + 1}/${slotThemes.length}`;
     $('slotThemeName').textContent = th.name;
-    const bandCenter = 34 + ITEM_H / 2; // 78px
+    const bandCenter = 34 + ITEM_H / 2;
 
     [0, 1, 2].forEach(i => {
       const items = th.items[i];
@@ -416,7 +414,6 @@
       const baseY = 34 - rl.offset;
       track.style.transform = `translate3d(0,${baseY}px,0)`;
 
-      // 描画された各セルの中心座標から、中央帯(78px)に最も近い項目を記録
       let bestIdx = ((rl.idx % items.length) + items.length) % items.length;
       let bestDist = Infinity;
       offsets.forEach((d, pos) => {
@@ -484,9 +481,7 @@
       const reelRect = el.getBoundingClientRect();
       const bandEl = el.querySelector('.reel-band');
       const bandRect = bandEl ? bandEl.getBoundingClientRect() : null;
-      const bandCenterY = bandRect
-        ? (bandRect.top + bandRect.height / 2)
-        : (reelRect.top + reelRect.height / 2);
+      const bandCenterY = bandRect ? (bandRect.top + bandRect.height / 2) : (reelRect.top + reelRect.height / 2);
       const cellEls = track.querySelectorAll('.reel-cell[data-item-idx]');
       let bestIdx = null;
       let bestDist = Infinity;
@@ -517,7 +512,6 @@
     return `# ${th.name}\n## 【目的】\n${clean(th.items[0][i0])}\n\n## 【条件】\n${clean(th.items[1][i1])}\n\n## 【結果】\n${clean(th.items[2][i2])}\n`;
   };
 
-  // エディタ＆変数展開
   const expandVars = (text) => {
     const now = new Date();
     const dateStr = now.toLocaleDateString('ja-JP', { year:'numeric', month:'2-digit', day:'2-digit', weekday:'short' });
@@ -593,8 +587,9 @@
   $('btnCopy').onclick = () => copyText(expandVars($('editor').value));
   $('btnMerge').onclick = mergeClip;
   $('btnGemini').onclick = () => window.open('https://gemini.google.com/app', '_blank', 'noopener');
+
   let autoSlideTimer = null;
-  let autoSlideMode = 0; // 0: 全件順, 1: ★のみ, 2: ランダム
+  let autoSlideMode = 0;
   const autoModeLabels = ['全件順', '★のみ', 'ランダム'];
   const stopAutoSlide = (quiet = false) => {
     if (autoSlideTimer) { clearInterval(autoSlideTimer); autoSlideTimer = null; }
@@ -626,10 +621,7 @@
   $('btnAutoMode').onclick = () => {
     if (autoSlideTimer) {
       autoSlideMode = (autoSlideMode + 1) % 3;
-      if (autoSlideMode === 0) {
-        stopAutoSlide();
-        return;
-      }
+      if (autoSlideMode === 0) { stopAutoSlide(); return; }
       toast(`自動スライド切替: ${autoModeLabels[autoSlideMode]}`);
       $('btnAutoMode').textContent = `⏸ ${autoModeLabels[autoSlideMode]}`;
       return;
@@ -655,7 +647,7 @@
     slotAutoTimers = [];
     if (slotAutoWaitId) { clearTimeout(slotAutoWaitId); slotAutoWaitId = null; }
     if ($('btnSlotAuto')) {
-      $('btnSlotAuto').textContent = '🤖 オート開始';
+      $('btnSlotAuto').textContent = '🤖 オート';
       $('btnSlotAuto').classList.remove('ok');
     }
     if (!quiet) toast('スロットオート停止');
@@ -689,20 +681,16 @@
     }
   };
   $('btnSlotAuto').onclick = () => {
-    if (slotAutoActive) {
-      stopSlotAuto();
-      return;
-    }
+    if (slotAutoActive) { stopSlotAuto(); return; }
     state.slotAutoDelayMs = getSlotDelayMs();
     saveState();
     slotAutoActive = true;
-    $('btnSlotAuto').textContent = '⏹ オート停止';
+    $('btnSlotAuto').textContent = '⏹ 停止';
     $('btnSlotAuto').classList.add('ok');
     toast(`スロットオート開始 (停止後 ${state.slotAutoDelayMs / 1000}秒 で次へ)`);
     scheduleSlotAutoCycle();
   };
 
-  // スマホスワイプ（左右: テンプレ切替 / 下→上: temp.md切替）
   let touchX = 0, touchY = 0;
   $('mainArea').addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1) return;
@@ -719,8 +707,7 @@
     }
   }, { passive: true });
 
-  // モーダル制御
-  const closeAll = () => { if (typeof stopSlotAuto === 'function') stopSlotAuto(true); document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); };
+  const closeAll = () => { stopSlotAuto(true); document.querySelectorAll('.modal').forEach(m => m.classList.remove('open')); };
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.remove('open'));
 
   const setNav = (id) => { document.querySelectorAll('nav.bottom-bar button').forEach(b => b.classList.remove('active')); $(id).classList.add('active'); };
@@ -768,14 +755,62 @@
   };
   $('navMore').onclick = openMore;
 
-  [0, 1, 2].forEach(i => $(`reel${i}`).onclick = () => { if (reels[i].state === 'Spinning') { reels[i].state = 'Decel'; startSlotLoop(); } });
+  // v4.7: 回転中は pointerdown で即減速停止、全停止中はシングルタップで再回転
+  [0, 1, 2].forEach(i => {
+    const el = $(`reel${i}`);
+    let stopLockUntil = 0;
+    let spinLockUntil = 0;
+
+    const stopThisReel = () => {
+      const now = Date.now();
+      if (now < stopLockUntil) return false;
+      if (reels[i].state === 'Spinning') {
+        stopLockUntil = now + 180;
+        reels[i].state = 'Decel';
+        startSlotLoop();
+        return true;
+      }
+      return false;
+    };
+
+    const triggerSpinFromStopped = () => {
+      const now = Date.now();
+      if (now < spinLockUntil) return false;
+      if (slotAutoActive) return false;
+      if (reels.every(r => r.state === 'Stopped')) {
+        spinLockUntil = now + 260;
+        stopSlotAuto(true);
+        resetReels();
+        startSlotLoop();
+        toast('クリックで回転開始');
+        return true;
+      }
+      return false;
+    };
+
+    el.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (reels[i].state === 'Spinning') {
+        e.preventDefault();
+        stopThisReel();
+      }
+    }, { passive: false });
+
+    el.onclick = () => {
+      if (reels[i].state === 'Spinning') {
+        stopThisReel();
+      } else if (reels.every(r => r.state === 'Stopped')) {
+        triggerSpinFromStopped();
+      }
+    };
+  });
+
   $('btnSlotSpin').onclick = stopNextReel;
   $('btnSlotInsert').onclick = () => { $('editor').value = buildSlotMarkdown(); $('editor').dispatchEvent(new Event('input')); closeAll(); toast('スロット結果を挿入'); };
   $('btnThemePrev').onclick = () => { themeIdx = (themeIdx - 1 + slotThemes.length) % slotThemes.length; resetReels(); startSlotLoop(); };
   $('btnThemeNext').onclick = () => { themeIdx = (themeIdx + 1) % slotThemes.length; resetReels(); startSlotLoop(); };
   $('btnSlotReload').onclick = () => { slotThemes = parseSlotThemes(state.slotRaw); themeIdx = 0; resetReels(); startSlotLoop(); toast('slot.txt を再読込'); };
 
-  // ファイル読込＆貼付インポート
   $('filePromptInput').onchange = async (e) => {
     const file = e.target.files?.[0]; if (!file) return;
     const text = await file.text();
@@ -1030,6 +1065,7 @@
     };
     return QrCode;
   })();
+
   let qrPages = [], qrPageIdx = 0;
   const renderQrPage = () => {
     if (!qrPages.length) return;
@@ -1129,7 +1165,6 @@
     } catch { toast('GAS送信失敗'); }
   };
 
-  // Alt系ショートカット（ブラウザ予約語回避）
   window.addEventListener('keydown', (e) => {
     if ($('modalMore').classList.contains('open') && reels.some(r => r.state !== 'Stopped')) {
       if (e.code === 'Space') { e.preventDefault(); stopNextReel(); return; }
@@ -1151,7 +1186,6 @@
     }
   });
 
-  // 初回同梱データ読込
   (async () => {
     if (!localStorage.getItem(STORAGE_KEY)) {
       try {
@@ -1171,3 +1205,8 @@
 </script>
 </body>
 </html>
+```[cite: 30]
+
+### 反映時の注意
+* `sw.js` 側の `CACHE_NAME` も `prompt-pwa-v4-7` に合わせておくと、古いキャッシュが残らず切り替わりやすくなります[cite: 28, 30]。
+* もし PC ブラウザで「1回押して止めたあとに、すぐ次のタップが再回転に吸われる」ようであれば、`triggerSpinFromStopped` 側のロック時間を少し長め（例：`400`〜`500` ms）に調整してみてください[cite: 30]。

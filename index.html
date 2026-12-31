@@ -504,7 +504,10 @@
 
   const buildSlotMarkdown = () => {
     const th = slotThemes[themeIdx];
-    const clean = (s) => (s || '').replace(/\n/g, ' ');
+    const clean = (s) => (s || '')
+      .replace(/\n/g, ' ')
+      .replace(/[ \t\u3000]+/g, ' ')
+      .trim();
     renderSlotFrame();
     const i0 = getCenterReelItemIndex(0);
     const i1 = getCenterReelItemIndex(1);

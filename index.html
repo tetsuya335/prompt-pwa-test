@@ -1171,9 +1171,35 @@
 
   // Alt系ショートカット（ブラウザ予約語回避）
   window.addEventListener('keydown', (e) => {
-    if ($('modalMore').classList.contains('open') && reels.some(r => r.state !== 'Stopped')) {
-      if (e.code === 'Space') { e.preventDefault(); stopNextReel(); return; }
-      if (e.key === 'Enter') { e.preventDefault(); $('btnSlotInsert').click(); return; }
+    if ($('modalMore').classList.contains('open')) {
+      if (e.code === 'Space') {
+        const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+        if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
+          e.preventDefault();
+          if (slotAutoActive) {
+            stopSlotAuto(); // オートモード解除（トースト表示あり）
+            return;
+          }
+          if (reels.some(r => r.state !== 'Stopped')) {
+            stopNextReel();
+          } else if (reels.every(r => r.state === 'Stopped')) {
+            resetReels();
+            startSlotLoop();
+            toast('Spaceで回転開始');
+          }
+          return;
+        }
+      }
+      if (reels.some(r => r.state !== 'Stopped') && e.key === 'Enter') {
+        e.preventDefault();
+        $('btnSlotInsert').click();
+        return;
+      }
+      if (reels.some(r => r.state !== 'Stopped') && e.key === 'Enter') {
+        e.preventDefault();
+        $('btnSlotInsert').click();
+        return;
+      }
     }
     if (e.key === 'Escape') { closeAll(); return; }
     if (e.altKey && !e.ctrlKey && !e.metaKey) {

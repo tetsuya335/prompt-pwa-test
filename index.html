@@ -505,6 +505,7 @@
   const buildSlotMarkdown = () => {
     const th = slotThemes[themeIdx];
     const clean = (s) => (s || '')
+      .replace(/\r/g, '')
       .replace(/\n/g, ' ')
       .replace(/[ \t\u3000]+/g, ' ')
       .trim();
